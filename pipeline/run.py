@@ -66,8 +66,17 @@ def build_forecast(symbol: str, closes: list[float], as_of: str, last_close: flo
     if model_bands:
         bands["timesfm"] = model_bands
 
-    # If a backtest record declares pass, honor it (set by eval/backtest.py writing meta/gate_decision.json)
-    # Default remains b2.
+    # If a backtest record declares pass, honor it (meta/gate_decision.json).
+    # Default remains b2 unless gate explicitly passes.
+    gate_decision = get_json("meta/gate_decision.json") or {}
+    if model_bands and gate_decision.get("pass") is True and gate_decision.get("default") == "timesfm":
+        published = "timesfm"
+        gate = "pass"
+        flags = [f for f in flags if f != "model_pending_gate"] + ["gate_pass"]
+    elif model_bands:
+        # keep challenger only
+        published = "vol-cone-b2"
+        gate = "pending_backtest" if gate != "fail" else gate
     fc = {
         "schema": "1.0",
         "symbol": symbol.upper(),

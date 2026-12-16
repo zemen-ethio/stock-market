@@ -8,3 +8,7 @@ __pycache__/
 .DS_Store
 .cache/
 status_last_run.txt
+
+# local backtest reports
+eval/report/
+

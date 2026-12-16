@@ -1,0 +1,112 @@
+name: backtest-gate
+on:
+  workflow_dispatch:
+    inputs:
+      universe:
+        description: "Universe file"
+        required: false
+        default: "universe/sample.txt"
+      limit:
+        description: "Max symbols (0 = all)"
+        required: false
+        default: "10"
+      step:
+        description: "Walk-forward step (trading days)"
+        required: false
+        default: "21"
+      include_timesfm:
+        description: "Include TimesFM challenger (true/false)"
+        required: false
+        default: "true"
+      publish_gate_decision:
+        description: "Publish eval/report/gate_decision.json to R2 meta/gate_decision.json (true/false)"
+        required: false
+        default: "false"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: backtest-gate
+  cancel-in-progress: false
+
+jobs:
+  backtest:
+    runs-on: ubuntu-latest
+    timeout-minutes: 300
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+
+      - uses: actions/cache@v4
+        with:
+          path: ~/.cache/huggingface
+          key: hf-timesfm-2p5-v1-${{ runner.os }}
+
+      - name: Licence guard (no forbidden TimesFM 3.x outside research/)
+        run: |
+          # Build pattern without embedding the forbidden literal contiguously (avoids self-match).
+          P="timesfm"; BAD="${P}-3.0|${P}-3\.0|${P}_3"
+          if grep -rIlE "$BAD" --exclude-dir=research --exclude-dir=.git . ; then
+            echo "ERROR: Forbidden TimesFM 3.x reference found outside research/"; exit 1;
+          fi
+          echo "Licence guard OK"
+
+      - name: Install
+        run: |
+          python -m pip install --upgrade pip
+          pip install torch --index-url https://download.pytorch.org/whl/cpu
+          pip install -r requirements.txt
+          python - <<'PY'
+          import importlib.metadata as m
+          for p in ["timesfm","torch","numpy","pandas"]:
+              try: print(p, m.version(p))
+              except Exception as e: print(p, "NOT INSTALLED", e)
+          PY
+
+      - name: Run backtest + gate
+        env:
+          PYTHONUNBUFFERED: "1"
+        run: |
+          LIMIT="${{ github.event.inputs.limit || '10' }}"
+          STEP="${{ github.event.inputs.step || '21' }}"
+          UNIVERSE="${{ github.event.inputs.universe || 'universe/sample.txt' }}"
+          INC="${{ github.event.inputs.include_timesfm || 'true' }}"
+          EXTRA=""
+          if [ "$INC" = "true" ]; then EXTRA="--include-timesfm"; fi
+          if [ "$LIMIT" = "0" ]; then LIMIT_ARG=""; else LIMIT_ARG="--limit $LIMIT"; fi
+          python -m eval.backtest --universe "$UNIVERSE" $LIMIT_ARG --step "$STEP" $EXTRA
+
+      - name: Upload report
+        uses: actions/upload-artifact@v4
+        with:
+          name: backtest-report
+          path: |
+            eval/report/backtest-summary.json
+            eval/report/backtest-summary.md
+            eval/report/gate_decision.json
+          if-no-files-found: warn
+
+      - name: Publish gate decision to R2 (optional)
+        if: ${{ github.event.inputs.publish_gate_decision == 'true' }}
+        env:
+          R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+          R2_ENDPOINT: ${{ secrets.R2_ENDPOINT }}
+          R2_BUCKET: ${{ secrets.R2_BUCKET }}
+        run: |
+          python - <<'PY'
+          import json, os, boto3
+          from pathlib import Path
+          p = Path('eval/report/gate_decision.json')
+          if not p.exists():
+              raise SystemExit('gate_decision.json not found')
+          data = json.loads(p.read_text(encoding='utf-8'))
+          s3 = boto3.client('s3', endpoint_url=os.environ['R2_ENDPOINT'], aws_access_key_id=os.environ['R2_ACCESS_KEY_ID'], aws_secret_access_key=os.environ['R2_SECRET_ACCESS_KEY'], region_name='auto')
+          s3.put_object(Bucket=os.environ['R2_BUCKET'], Key='meta/gate_decision.json', Body=json.dumps(data, ensure_ascii=False, separators=(',',':')).encode('utf-8'), ContentType='application/json', CacheControl='public, max-age=300')
+          print('published meta/gate_decision.json')
+          PY
