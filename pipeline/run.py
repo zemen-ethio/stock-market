@@ -13,7 +13,7 @@ import numpy as np
 
 from .baselines import baseline_b2_vol_cone
 from .data import load_closes
-from .model import CONTEXT, HORIZON, MODEL_ID, MODEL_NAME, forecast_timesfm
+from .model import CONTEXT, HORIZON, MODEL_ID, MODEL_NAME, forecast_timesfm, get_last_error
 from .publish import get_json, put_json
 from .score import score_matured
 
@@ -41,7 +41,7 @@ def build_forecast(symbol: str, closes: list[float], as_of: str, last_close: flo
     # Baseline always available
     b2 = baseline_b2_vol_cone(closes, horizon=HORIZON)
 
-    # Model (challenger) – may fail; then we publish baseline only
+    # Model (challenger) - may fail; then we publish baseline only
     model_bands = None
     model_meta = {"checkpoint_revision": MODEL_ID, "package": "unavailable"}
     published = "vol-cone-b2"
@@ -58,7 +58,8 @@ def build_forecast(symbol: str, closes: list[float], as_of: str, last_close: flo
         flags.append("model_pending_gate")
     except Exception as e:
         flags.append("model_unavailable")
-        flags.append(f"model_error:{type(e).__name__}")
+        msg = str(e).replace("\n", " ")[:280]
+        flags.append(f"model_error:{type(e).__name__}:{msg}")
         model_bands = None
 
     bands = {"vol_cone": {"median": b2["median"], "q10": b2["q10"], "q90": b2["q90"]}}

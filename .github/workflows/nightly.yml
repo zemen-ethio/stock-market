@@ -51,8 +51,14 @@ jobs:
           python -m pip install --upgrade pip
           pip install torch --index-url https://download.pytorch.org/whl/cpu
           pip install -r requirements.txt
+          python - <<'PY'
+          import importlib.metadata as m
+          for p in ["timesfm","torch","numpy","pandas"]:
+              try: print(p, m.version(p))
+              except Exception as e: print(p, "NOT INSTALLED", e)
+          PY
 
-      - name: Smoke test
+      - name: Smoke test (TimesFM required)
         run: python -m pipeline.model --smoke
 
       - name: Forecast, score, publish
