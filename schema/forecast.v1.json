@@ -1,0 +1,28 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "ForecastV1",
+  "type": "object",
+  "required": ["schema", "symbol", "as_of", "last_close", "currency", "model", "context_days", "dates", "bands", "quality", "flags"],
+  "properties": {
+    "schema": { "const": "1.0" },
+    "symbol": { "type": "string" },
+    "as_of": { "type": "string", "format": "date" },
+    "last_close": { "type": "number" },
+    "currency": { "type": "string" },
+    "model": {
+      "type": "object",
+      "required": ["published", "challenger", "checkpoint_revision", "package"],
+      "properties": {
+        "published": { "type": "string" },
+        "challenger": { "type": "string" },
+        "checkpoint_revision": { "type": "string" },
+        "package": { "type": "string" }
+      }
+    },
+    "context_days": { "type": "integer" },
+    "dates": { "type": "array", "items": { "type": "string" } },
+    "bands": { "type": "object" },
+    "quality": { "type": "object" },
+    "flags": { "type": "array", "items": { "type": "string" } }
+  }
+}

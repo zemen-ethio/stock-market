@@ -1,7 +1,10 @@
+out/
 __pycache__/
 *.pyc
 .venv/
-out/
-.pytest_cache/
-*.log
 .env
+.env.*
+*.log
+.DS_Store
+.cache/
+status_last_run.txt

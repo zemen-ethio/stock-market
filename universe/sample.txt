@@ -1,0 +1,11 @@
+# sample starter universe (Phase 1). Expand per SOP Phase 4.
+AAPL
+MSFT
+NVDA
+GOOGL
+AMZN
+META
+TSLA
+JPM
+XOM
+JNJ

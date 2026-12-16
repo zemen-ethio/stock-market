@@ -1,3 +1,9 @@
-livemereja-forecast
-Uses Google Research TimesFM 2.5 (Apache-2.0), https://github.com/google-research/timesfm
-TimesFM is not an officially supported Google product in its open version.
+Livemereja Forecast
+Copyright 2026 Livemereja
+
+This product includes software developed for the stock.livemereja.uk forecast pipeline.
+
+Model weights referenced by this project (downloaded at runtime, not redistributed here):
+- TimesFM 2.5 (google/timesfm-2.5-200m-pytorch) — Apache-2.0, Google Research.
+
+TimesFM 3.0 is NOT used by this deployment. Any 3.0 material is confined to research/ and is not deployed.

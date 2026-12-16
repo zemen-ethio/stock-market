@@ -1,0 +1,9 @@
+# Pin exact versions after Phase 0 smoke test (pip freeze > requirements.lock).
+# Keep this file updated; CI should prefer it.
+numpy==2.1.3
+pandas==2.2.3
+requests==2.32.3
+boto3==1.35.81
+python-dateutil==2.9.0.post0
+# timesfm==<pin-after-smoke>
+# torch==<pin-after-smoke>
