@@ -1,0 +1,3 @@
+livemereja-forecast
+Uses Google Research TimesFM 2.5 (Apache-2.0), https://github.com/google-research/timesfm
+TimesFM is not an officially supported Google product in its open version.
