@@ -1,0 +1,80 @@
+name: phase0-smoke-benchmark
+
+on:
+  workflow_dispatch:
+    inputs:
+      install_source:
+        description: "Where to install timesfm from"
+        type: choice
+        default: pypi
+        options: [pypi, git]
+
+permissions:
+  contents: read
+
+jobs:
+  phase0:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    env:
+      HF_HUB_DISABLE_TELEMETRY: "1"
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+
+      - name: Licence guard (no non-commercial weights outside research/)
+        run: |
+          if grep -rIl "timesfm-3[.]0" --exclude-dir=research --exclude-dir=.git --exclude-dir=.github . ; then
+            echo "Forbidden reference found outside research/"; exit 1
+          fi
+          echo "guard ok"
+
+      - name: Runner info
+        run: |
+          nproc; free -h; df -h / | tail -1; python --version
+
+      - name: Install CPU torch and project requirements
+        run: |
+          pip install torch --index-url https://download.pytorch.org/whl/cpu
+          pip install -r requirements.txt
+
+      - name: Install timesfm
+        run: |
+          if [ "${{ github.event.inputs.install_source }}" = "git" ]; then
+            pip install "timesfm[torch] @ git+https://github.com/google-research/timesfm.git"
+          else
+            pip install "timesfm[torch]"
+          fi
+          pip show timesfm | head -3
+
+      - name: Cache Hugging Face weights
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/huggingface
+          key: hf-timesfm-2p5-v1
+
+      - name: Unit tests
+        run: python -m pytest -q
+
+      - name: Smoke test
+        run: python -m pipeline.model --smoke
+
+      - name: Benchmark
+        run: python -m pipeline.benchmark
+
+      - name: R2 publish test
+        env:
+          R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+          R2_ENDPOINT: ${{ secrets.R2_ENDPOINT }}
+          R2_BUCKET: ${{ secrets.R2_BUCKET }}
+        run: python -m pipeline.publish --test
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: phase0-benchmark
+          path: out/benchmark.json
