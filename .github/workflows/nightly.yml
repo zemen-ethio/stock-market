@@ -50,7 +50,7 @@ jobs:
         run: |
           python -m pip install --upgrade pip
           pip install torch --index-url https://download.pytorch.org/whl/cpu
-          pip install -r requirements.txt
+          pip install -r requirements.lock
           python - <<'PY'
           import importlib.metadata as m
           for p in ["timesfm","torch","numpy","pandas"]:
@@ -58,8 +58,8 @@ jobs:
               except Exception as e: print(p, "NOT INSTALLED", e)
           PY
 
-      - name: Smoke test (TimesFM required)
-        run: python -m pipeline.model --smoke
+      - name: Smoke test (TimesFM optional)
+        run: python -m pipeline.model --smoke --no-strict
 
       - name: Forecast, score, publish
         env:

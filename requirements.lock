@@ -5,5 +5,5 @@ pandas==2.2.3
 requests==2.32.3
 boto3==1.35.81
 python-dateutil==2.9.0.post0
-# timesfm==<pin-after-smoke>
-# torch==<pin-after-smoke>
+timesfm==2.0.2
+# torch is installed separately in CI (CPU index).

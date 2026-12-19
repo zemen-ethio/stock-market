@@ -8,4 +8,4 @@ python-dateutil>=2.9,<3
 # Model (install torch CPU separately in CI; listed here for reference)
 # torch
 # timesfm package (2.5). Pin to a known-good line in requirements.lock for CI.
-timesfm[torch]>=2.0.0,<4
+timesfm[torch]>=2.0.0,<3.0.0

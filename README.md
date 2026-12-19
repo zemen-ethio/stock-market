@@ -45,7 +45,7 @@ Add these to the repo **Settings > Secrets > Actions** (values only you provide)
 
 ## Safety & compliance
 
-- **TimesFM 3.0 guard**: CI job (`nightly.yml`) builds the forbidden pattern at runtime and fails if any `timesfm-3.0` references exist outside `research/`. This prevents accidental deployment of non-commercial weights.
+- **TimesFM 3.x guard**: CI job (`nightly.yml`) builds the forbidden pattern at runtime and fails if any TimesFM 3.x references exist outside `research/`. This prevents accidental deployment of non-commercial weights.
 - **Never commit secrets**. Pin versions via `requirements.lock`.
 - **Front-end labeling**: The result sheet labels outputs as educational ranges, not targets or advice. Disclaimer present on page.
 - **R2 CORS**: Must allow `https://stock.livemereja.uk` and `https://livemereja.uk` to GET `latest/*.json` and `meta/*.json`.
