@@ -7,7 +7,7 @@ on:
       universe:
         description: "Universe file"
         required: false
-        default: "universe/sample.txt"
+        default: "universe/us_top200.txt"
       dry_run:
         description: "Dry run (no publish)"
         required: false
@@ -70,7 +70,7 @@ jobs:
           FRED_API_KEY: ${{ secrets.FRED_API_KEY }}
           DRY_RUN: ${{ github.event.inputs.dry_run || 'false' }}
         run: |
-          UNIVERSE="${{ github.event.inputs.universe || 'universe/sample.txt' }}"
+          UNIVERSE="${{ github.event.inputs.universe || 'universe/us_top200.txt' }}"
           EXTRA=""
           if [ "$DRY_RUN" = "true" ]; then EXTRA="--dry-run"; fi
           python -m pipeline.run --universe "$UNIVERSE" $EXTRA
